@@ -31,6 +31,7 @@ EXPECTED_FPS = 30
 CHUNK_SIZE = 50  # SmolVLA predicts 50 actions; shorter episodes are padding only.
 
 SPIKE_DEG_PER_FRAME = 10.0  # faster than a hand can move the arm in 1/30 s
+WRAP_DEG = 180.0  # a jump this big in one frame is the angle wrapping between +180 and -180
 IDLE_TOL_DEG = 0.5
 IDLE_WARN_S = 3.0
 TARGET_EPISODES = 50
@@ -86,6 +87,7 @@ def episode_table(df: pd.DataFrame, fps: int) -> pd.DataFrame:
                 "seconds": round(len(g) / fps, 1),
                 "pump_on_events": int(np.sum(np.diff(pump.astype(int)) == 1) + int(pump[0])),
                 "spike_frames": int(np.sum(jumps.max(axis=1) > SPIKE_DEG_PER_FRAME)),
+                "wrap_frames": int(np.sum(jumps.max(axis=1) > WRAP_DEG)),
                 "max_jump_deg": round(float(jumps.max()), 1),
                 "idle_head_s": round(_idle_run(s, from_end=False) / fps, 1),
                 "idle_tail_s": round(_idle_run(s, from_end=True) / fps, 1),
@@ -235,6 +237,16 @@ def validate(
         )
     else:
         rep.ok("joint spikes", "none")
+    wraps = table[table["wrap_frames"] > 0]
+    if len(wraps):
+        rep.warn(
+            "angle wrap",
+            f"episodes {wraps['episode'].tolist()} jump ~360 deg in one frame: a joint (usually joint6) crosses "
+            "+-180 and its reading flips sign. The model sees a full turn and may command one on the robot: "
+            "keep that joint away from +-180 when recording",
+        )
+    else:
+        rep.ok("angle wrap", "no joint crosses +-180")
     multi = table[table["pump_on_events"] != 1]
     if len(multi):
         rep.warn("pump events", f"episodes with != 1 pump-on: {dict(zip(multi['episode'], multi['pump_on_events']))} (v1 = one pick per episode)")

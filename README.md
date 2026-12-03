@@ -5,7 +5,7 @@ This repo fine-tunes [SmolVLA](https://huggingface.co/lerobot/smolvla_base) on H
 off a tree and drop it in a box. It was built at the Benelux Robotics Hackathon (Eindhoven, Dec 2026)
 for the IMEC & WUR Apple Picking challenge. Data comes from the challenge's LeLab kit (LeRobot 0.6.0).
 
-> **Status (3 Dec 2026):** work in progress. The validator runs on the public dataset, and a CPU smoke test got as far as building the policy. The full GPU dry run has not run yet.
+> **Status (3 Dec 2026):** the CPU smoke test passes end to end (install, validate, base patch, 2 training steps, checkpoint reload as LeLab does it, offline check). The first GPU dry run hasn't run yet.
 
 One HF Job runs the whole chain:
 
@@ -35,7 +35,7 @@ The dataset is in LeRobot v3.0 format at 30 fps, as recorded by the kit's MechAr
 ## Dry run on a public dataset
 
 [`jonathanb582/set_clean_20261203_131039`](https://huggingface.co/datasets/jonathanb582/set_clean_20261203_131039)
-has exactly this schema, with one 52 s episode.
+has exactly this schema. It had 10 episodes (28–53 s each) as of 13:40 CET on 3 Dec 2026 and is still growing.
 
 ```bash
 uv run finetune/validate.py jonathanb582/set_clean_20261203_131039
@@ -103,12 +103,13 @@ org namespace, and it runs `huggingface/lerobot-gpu:latest`, which is newer than
 
 None of these block a run, but they are worth fixing in your own recordings:
 
-- **1 episode**: enough for a pipeline test, but a real run needs 50 or more.
+- **Joint 6 wraps at ±180°** (episodes 2, 4, 5): the reading flips from +179.9° to −179.9°, which looks like a 360° jump. The model may learn to command a full wrist spin. Keep the wrist away from ±180° when recording.
+- **10 episodes**: enough for a pipeline test, but a real run needs 50 or more.
 - **Task text `apple. pick 1`**: SmolVLA is conditioned on this text, so use one fixed sentence everywhere.
-- **The pump turns on 6 times in one episode**: keep to one pick per episode.
-- **6 frames jump more than 10° in 1/30 s (up to 50°)**: these look like read glitches, and the model will imitate them.
-- **The last 12 s are idle**: trim this, or the model learns to wait.
-- **`action == state` in 99% of frames**: the actions are measured positions (hand guiding), not commands.
+- **The pump turns on 5–8 times per episode**: keep to one pick per episode.
+- **About 95 frames jump more than 10° in 1/30 s (up to 60°, not counting wraps)**: these look like read glitches, and the model will imitate them.
+- **4 episodes sit still for 6–12 s at the start or end**: trim this, or the model learns to wait.
+- **`action == state` in 98% of frames**: the actions are measured positions (hand guiding), not commands.
 
 ## License
 
