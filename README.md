@@ -70,8 +70,11 @@ uv run finetune/submit.py --namespace <hf-org> --preset full \
     --check-episodes 48 49
 ```
 
-The `full` preset runs 20k steps at batch 32, pushes a checkpoint every 2k steps, and has an 8 h
-timeout. `--steps`, `--batch-size`, `--flavor` and `--timeout` override any preset value.
+The `full` preset follows Hugging Face's SmolVLA recipe: batch 64 and 20k steps on `a100-large`
+(80 GB, 12 vCPU, $2.50/h), with 8 dataloader workers. HF reports about 4 h on one A100, so expect
+about $10. It pushes a checkpoint every 2k steps and has an 8 h timeout. `--flavor`, `--steps`,
+`--batch-size`, `--num-workers` and `--timeout` override any preset value. Keep the workers at
+about the GPU machine's vCPU count minus 2, because decoding the camera video is the usual bottleneck.
 
 ## CPU smoke test (before spending GPU time)
 

@@ -5,6 +5,7 @@ lerobot/smolvla_base -> push the checkpoint -> offline check, uploaded next to i
 See finetune/README.md.
 
     # dry run on the public dataset (~300 steps, ~15 min, about $0.25 on a10g-small)
+    # "full" = HF's recipe: a100-large, batch 64, 20k steps, ~4 h, about $10
     uv run finetune/submit.py --namespace <org> --follow
 
     # real run on our data
@@ -42,10 +43,13 @@ DEFAULT_DATASET = "jonathanb582/set_clean_20261203_131039"
 
 PRESETS = {
     # Proves the chain: install, data loading, training, push, reload, offline check.
-    "dryrun": {"steps": 300, "batch": 16, "save_freq": 300, "timeout": "1h", "ckpt_to_hub": False},
-    # SmolVLA's usual fine-tune length; checkpoints pushed every 2k steps so a
-    # crash or timeout still leaves something to try on the robot.
-    "full": {"steps": 20000, "batch": 32, "save_freq": 2000, "timeout": "8h", "ckpt_to_hub": True},
+    "dryrun": {"flavor": "a10g-small", "steps": 300, "batch": 16, "workers": 3,
+               "save_freq": 300, "timeout": "1h", "ckpt_to_hub": False},
+    # HF's SmolVLA fine-tune recipe: batch 64, 20k steps, ~4 h on one A100 (docs/lerobot/smolvla).
+    # a100-large has 12 vCPUs; 8 workers keep video decoding ahead of the GPU.
+    # Checkpoints are pushed every 2k steps, so a crash or timeout still leaves something to try.
+    "full": {"flavor": "a100-large", "steps": 20000, "batch": 64, "workers": 8,
+             "save_freq": 2000, "timeout": "8h", "ckpt_to_hub": True},
 }
 
 
@@ -77,7 +81,8 @@ def main() -> int:
     p.add_argument("--dataset", default=DEFAULT_DATASET)
     p.add_argument("--preset", choices=PRESETS, default="dryrun")
     p.add_argument("--model-repo", help="default: <namespace>/smolvla_<dataset>_<preset>_<UTC time>")
-    p.add_argument("--flavor", default="a10g-small", help="HF Jobs hardware, e.g. a10g-small, l4x1, a100-large")
+    p.add_argument("--flavor", help="HF Jobs hardware (default: the preset's), e.g. a10g-large, l4x1, a100-large")
+    p.add_argument("--num-workers", type=int, help="dataloader workers (default: the preset's; about vCPUs - 2)")
     p.add_argument("--steps", type=int)
     p.add_argument("--batch-size", type=int)
     p.add_argument("--timeout")
@@ -103,6 +108,8 @@ def main() -> int:
     batch = args.batch_size or preset["batch"]
     save_freq = min(preset["save_freq"], steps)
     timeout = args.timeout or preset["timeout"]
+    args.flavor = args.flavor or preset["flavor"]
+    workers = args.num_workers if args.num_workers is not None else preset["workers"]
 
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M")
     slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", args.dataset.split("/")[-1])[:40]
@@ -129,6 +136,7 @@ def main() -> int:
         "MODEL_REPO": model_repo,
         "STEPS": str(steps),
         "BATCH": str(batch),
+        "NUM_WORKERS": str(workers),
         "SAVE_FREQ": str(save_freq),
         "CKPT_TO_HUB": "true" if preset["ckpt_to_hub"] else "false",
         "JOB_NAME": f"smolvla_{slug}",
@@ -142,7 +150,7 @@ def main() -> int:
     ]
 
     print(f"\nHF Job: {args.flavor} in {args.namespace}, timeout {timeout}, image {IMAGE}")
-    for k in ("DATASET", "MODEL_REPO", "STEPS", "BATCH", "SAVE_FREQ", "CKPT_TO_HUB"):
+    for k in ("DATASET", "MODEL_REPO", "STEPS", "BATCH", "NUM_WORKERS", "SAVE_FREQ", "CKPT_TO_HUB"):
         print(f"  {k:<11} {env[k]}")
     if args.print_only:
         print("--print-only: nothing submitted.")
