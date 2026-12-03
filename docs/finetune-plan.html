@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple Pick Fine-Tuning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical brief for a 4-person hackathon team
+   IDEA the blue cutting mat the station sits on: drawings on its yellow grid
+   PICTURE the station, top view and the tree's face, with the pick path in apple red
+   COLOUR white plate, mat blue #1d3a8f, leaf green #2f8a3a, apple red #d7261e
+   TYPE Inter Tight 700 + Inter
+   LAYOUT title over full-width schematic; then task, episode, model, pipeline, decisions */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#141821,#e8ebf2);--mute:light-dark(#555c6b,#a3aaba);--mat:light-dark(#1d3a8f,#16295f);--grid:#e9c84a;--leaf:light-dark(#2f8a3a,#5bbf66);--red:light-dark(#d7261e,#ff5a4f);--line:light-dark(#d9dde5,#2a3142);--panel:light-dark(#f4f6fa,#161c2b);--plate:light-dark(#f7f7f4,#1b2232)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--mat);color:#fff;background-image:linear-gradient(rgba(233,200,74,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(233,200,74,.18) 1px,transparent 1px);background-size:28px 28px}
+h1{font:700 clamp(32px,4.6vw,50px)/1.05 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font:700 clamp(24px,3vw,32px)/1.1 "Inter Tight",sans-serif;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+h3{font:600 18px/1.3 "Inter Tight",sans-serif;margin:18px 0 6px}
+.lede{font-size:17px;max-width:68ch;margin:0 0 22px;color:#eef1fb}
+.lede b{color:#fff}
+.sheet{background:var(--plate);color:var(--ink);border-radius:10px;padding:10px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.hero figcaption{color:#dfe5f7}
+.scroll{overflow-x:auto}
+svg text{font-family:Inter,sans-serif}
+.dia{display:block;width:100%;height:auto}
+.dia.wide{min-width:640px}
+p{max-width:72ch}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:18px}
+.nav a{color:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+.pick td{background:color-mix(in srgb,var(--leaf) 10%,transparent)}
+.ep{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ph{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
+.ph b{display:block;font:600 15px/1.25 "Inter Tight",sans-serif;margin-bottom:4px}
+.pump{margin-top:8px;height:8px;border-radius:4px;background:var(--line)}
+.pump.on{background:var(--red)}
+.key{font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:22px;height:8px;border-radius:4px;background:var(--red);margin:0 6px 1px 0;vertical-align:middle}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.alt{background:var(--panel)}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:72ch}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.alt code{background:var(--bg)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--leaf);color:#fff;white-space:nowrap}
+.tag.no{background:var(--mute)}
+@media(max-width:900px){.ep{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ep{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute);font-weight:500}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero"><div class="wrap">
+<h1>Apple pick: the task we fine-tune for</h1>
+<p class="lede"><b>MVP:</b> the MechArm takes one apple off the tree with its suction cup and drops it in box 1. <b>Model:</b> we fine-tune the pretrained <b>SmolVLA</b> (<code>lerobot/smolvla_base</code>) on our own demonstrations. We don't train anything from scratch.</p>
+<figure class="sheet"><div class="scroll">
+<svg class="dia wide" viewBox="0 0 900 430" role="img" aria-label="Station top view and the tree's face: the arm goes from home to the apple on the tree, pulls it off with suction, and drops it in box 1">
+<defs>
+<pattern id="g" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#e9c84a" stroke-opacity=".45" stroke-width=".8"/></pattern>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g style="color:var(--ink)">
+<text x="20" y="26" font-size="15" font-weight="600" fill="currentColor">Top view</text>
+<rect x="20" y="40" width="420" height="370" rx="6" fill="var(--bg)" stroke="var(--line)"/>
+<rect x="150" y="60" width="230" height="250" fill="#1d3a8f"/><rect x="150" y="60" width="230" height="250" fill="url(#g)"/>
+<text x="372" y="302" font-size="12" fill="#e9c84a" text-anchor="end">grid</text>
+<circle cx="215" cy="125" r="56" fill="#3b8fd6"/>
+<rect x="150" y="142" width="130" height="10" rx="3" fill="#7a4a24"/>
+<text x="215" y="102" font-size="12" fill="#fff" text-anchor="middle">tree (board faces arm)</text>
+<circle cx="250" cy="160" r="7" fill="var(--red)" stroke="#fff" stroke-width="1.5"/>
+<g fill="#1a1a1a"><rect x="175" y="245" width="44" height="34" rx="4"/><rect x="225" y="245" width="44" height="34" rx="4"/><rect x="275" y="245" width="44" height="34" rx="4"/></g>
+<g fill="#fff" font-size="12" text-anchor="middle"><text x="197" y="266">box 1</text><text x="247" y="266">2</text><text x="297" y="266">3</text></g>
+<circle cx="85" cy="350" r="34" fill="#9aa0a8"/><rect x="72" y="200" width="28" height="150" rx="10" fill="#c3c8cf"/>
+<text x="85" y="398" font-size="12" fill="currentColor" text-anchor="middle">MechArm 270</text>
+<rect x="200" y="350" width="40" height="34" rx="6" fill="#e8e8e8" stroke="#bbb"/><text x="220" y="402" font-size="12" fill="currentColor" text-anchor="middle">pump</text>
+<rect x="388" y="352" width="36" height="16" rx="3" fill="#222" transform="rotate(-40 406 360)"/>
+<path d="M398 350L250 150M398 350L170 215" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 4"/>
+<text x="428" y="400" font-size="12" fill="currentColor" text-anchor="end">OAK-D Lite</text>
+<text x="428" y="386" font-size="12" fill="var(--mute)" text-anchor="end">standing_cam</text>
+<path d="M98 205C140 175 200 170 240 166" fill="none" stroke="var(--red)" stroke-width="2.5" marker-end="url(#ar)"/>
+<path d="M245 172C235 200 215 222 200 240" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text x="120" y="168" font-size="12" fill="var(--red)" font-weight="600">1 reach</text>
+<text x="252" y="214" font-size="12" fill="var(--red)" font-weight="600">2 carry</text>
+</g>
+<g style="color:var(--ink)">
+<text x="480" y="26" font-size="15" font-weight="600" fill="currentColor">The tree's face, from the arm</text>
+<rect x="480" y="40" width="400" height="370" rx="6" fill="var(--bg)" stroke="var(--line)"/>
+<path d="M560 230C520 220 520 160 560 150C555 100 620 80 650 100C680 60 760 70 770 115C820 115 830 180 800 200C820 240 770 260 740 245C700 265 600 260 560 230z" fill="#f2d33a"/>
+<path d="M566 226C532 214 534 165 568 157C566 112 622 96 650 112C680 76 752 86 762 122C806 124 814 178 790 198C806 232 768 250 740 238C700 256 606 250 566 226z" fill="var(--leaf)"/>
+<path d="M650 250L640 330H720L705 250z" fill="#7a4a24"/>
+<ellipse cx="680" cy="352" rx="120" ry="24" fill="#3b8fd6"/>
+<line x1="610" y1="160" x2="610" y2="168" stroke="#333" stroke-width="3"/>
+<circle cx="610" cy="182" r="15" fill="var(--red)"/><path d="M612 168q6 -6 12 -4" stroke="#3a2" stroke-width="3" fill="none"/>
+<text x="610" y="216" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">apple</text>
+<g opacity=".35"><ellipse cx="720" cy="150" rx="11" ry="15" fill="#f6e36b"/><circle cx="760" cy="195" r="12" fill="#f39a1e"/></g>
+<text x="770" y="150" font-size="12" fill="currentColor">pear, orange:</text>
+<text x="770" y="165" font-size="12" fill="currentColor">off the tree in v1</text>
+<rect x="500" y="173" width="58" height="18" rx="4" fill="#c3c8cf"/><rect x="556" y="175" width="20" height="14" rx="3" fill="#555"/><path d="M576 174v16l12 -3v-10z" fill="#444"/>
+<path d="M520 205H588" stroke="var(--red)" stroke-width="2.5" marker-end="url(#ar)"/>
+<path d="M588 222H520" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text x="496" y="250" font-size="12" fill="var(--red)" font-weight="600">push in, pump on,</text>
+<text x="496" y="265" font-size="12" fill="var(--red)" font-weight="600">pull back off the peg</text>
+</g>
+</svg></div>
+<figcaption>Layout drawn from the mentors' station photo. Positions are approximate; measure our own station before recording. The suction cup reaches the apple from the front, because the fruit hangs on pegs on the tree's face.</figcaption>
+</figure>
+<nav class="nav scroll"><a href="#task">Task</a><a href="#episode">Episode</a><a href="#model">Model</a><a href="#pipeline">Pipeline</a><a href="#decide">Open decisions</a></nav>
+</div></section>
+
+<section class="band" id="task"><div class="wrap">
+<h2>The task, in terms the model sees</h2>
+<p>The model never sees "apples". It sees one camera image, seven numbers for the arm and a sentence, and it outputs seven numbers. Everything below is fixed for v1 so the demonstrations are consistent.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Item</th><th>v1 definition</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Goal</td><td>Take <b>one apple</b> off the tree and release it in <b>box 1</b>.</td><td>The smallest task that still includes every hard part: reaching, suction, detaching, placing.</td></tr>
+<tr><td>Task text</td><td><code>Pick the apple and place it in the box</code> (identical in every episode)</td><td>SmolVLA is conditioned on this text. One fixed sentence for v1.</td></tr>
+<tr><td>Start state</td><td>Arm at home (all joints 0°), pump off. One apple on one peg. Pears and oranges removed.</td><td>Distractor fruit comes in v2, once v1 works.</td></tr>
+<tr><td>What varies</td><td>The peg the apple hangs on (spread over every reachable peg), small shifts in its angle.</td><td>The policy has to learn to find the apple, not replay one fixed path.</td></tr>
+<tr><td>What stays fixed</td><td>Tree, boxes, camera position and angle (taped), lighting, camera name <code>standing_cam</code> at 640×480, 30 fps.</td><td>The checkpoint is tied to the camera name and image size.</td></tr>
+<tr><td>Observation</td><td>Image <code>observation.images.standing_cam</code> + state: 6 joint angles (°) + pump (0/1)</td><td>This is what the kit's MechArm adapter records.</td></tr>
+<tr><td>Action</td><td>7 numbers: 6 joint targets (°) + pump command</td><td>The rollout refuses checkpoints with any other action size.</td></tr>
+<tr><td>Success</td><td>The apple is in box 1, nothing else knocked off the tree, within 30 s, with no safety stop.</td><td>Judged by a person during live trials.</td></tr>
+<tr><td>Metric</td><td>Successes out of 10 trials, apple position drawn at random from the pegs.</td><td>We compare checkpoints with the same number.</td></tr>
+<tr><td>Data target</td><td>50 good episodes first, 100+ if time allows, each ~20–30 s</td><td>A usual size for SmolVLA fine-tuning on one task.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="episode"><div class="wrap">
+<h2>One episode, phase by phase</h2>
+<p>Every demonstration follows this order. The pump row is what the model has to learn to switch: during rollout the kit turns the pump on above 0.6 and off below 0.4.</p>
+<div class="ep" id="ep"></div>
+<p class="key"><i></i>pump on</p>
+</div></section>
+
+<section class="band" id="model"><div class="wrap">
+<h2>What we fine-tune: SmolVLA, with only its action expert trained</h2>
+<p>SmolVLA is a vision-language-action model (~450M parameters, 0.9 GB). A small vision-language model reads the image and the sentence. A separate "action expert" turns that into a chunk of 50 future actions. By default, fine-tuning keeps the vision-language part frozen and trains only the action expert and the state projection. That's why it works with ~50 demos and trains quickly.</p>
+<figure><div class="scroll">
+<svg class="dia wide" viewBox="0 0 980 300" role="img" aria-label="SmolVLA: camera image, task text and joint state go into a frozen SmolVLM2 backbone; a trained action expert outputs 50 steps of 7 actions that the MechArm adapter executes">
+<g style="color:var(--ink)" font-size="13" fill="currentColor">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-weight="600"><text x="10" y="24">Inputs</text><text x="250" y="24">Frozen (pretrained, not updated)</text><text x="560" y="24" fill="var(--leaf)">Trained on our demos</text><text x="790" y="24">On the robot</text></g>
+<rect x="10" y="40" width="190" height="62" rx="8" fill="var(--panel)" stroke="var(--line)"/><text x="22" y="64" font-weight="600">Camera image</text><text x="22" y="84" fill="var(--mute)">640×480 → padded 512²</text>
+<rect x="10" y="116" width="190" height="62" rx="8" fill="var(--panel)" stroke="var(--line)"/><text x="22" y="140" font-weight="600">Task text</text><text x="22" y="160" fill="var(--mute)">"Pick the apple…"</text>
+<rect x="10" y="192" width="190" height="62" rx="8" fill="var(--panel)" stroke="var(--line)"/><text x="22" y="216" font-weight="600">Joint state</text><text x="22" y="236" fill="var(--mute)">7 values → padded to 32</text>
+<rect x="250" y="40" width="250" height="138" rx="10" fill="var(--panel)" stroke="var(--mute)" stroke-dasharray="5 4"/>
+<text x="266" y="66" font-weight="600">SmolVLM2-500M</text><text x="266" y="88" fill="var(--mute)">vision encoder + first 16</text><text x="266" y="106" fill="var(--mute)">language-model layers</text><text x="266" y="152" fill="var(--mute)">image + text → features</text>
+<rect x="250" y="192" width="250" height="62" rx="10" fill="var(--panel)" stroke="var(--leaf)" stroke-width="2"/><text x="266" y="216" font-weight="600">State projection</text><text x="266" y="236" fill="var(--mute)">trained</text>
+<rect x="550" y="40" width="200" height="214" rx="10" fill="color-mix(in srgb,var(--leaf) 14%,var(--bg))" stroke="var(--leaf)" stroke-width="2"/>
+<text x="566" y="66" font-weight="600">Action expert</text><text x="566" y="88" fill="var(--mute)">transformer, cross-attends</text><text x="566" y="106" fill="var(--mute)">to the VLM features</text><text x="566" y="140" fill="var(--mute)">flow matching:</text><text x="566" y="158" fill="var(--mute)">10 denoising steps</text><text x="566" y="214" font-weight="600">→ 50 × 7 actions</text><text x="566" y="234" fill="var(--mute)">≈ 1.7 s at 30 fps</text>
+<rect x="790" y="40" width="180" height="214" rx="10" fill="var(--panel)" stroke="var(--line)"/>
+<text x="804" y="66" font-weight="600">MechArm adapter</text><text x="804" y="92" fill="var(--mute)">targets every 0.3 s</text><text x="804" y="112" fill="var(--mute)">≤ 2° per step</text><text x="804" y="132" fill="var(--mute)">clipped to joint limits</text><text x="804" y="152" fill="var(--mute)">pump: on &gt; 0.6,</text><text x="804" y="172" fill="var(--mute)">off &lt; 0.4</text><text x="804" y="198" fill="var(--mute)">stops if drift &gt; 15°</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"><path d="M200 71H248"/><path d="M200 147H248"/><path d="M200 223H248"/><path d="M500 109H548"/><path d="M500 223H548"/><path d="M750 147H788"/></g>
+<path d="M880 254V280H105V256" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 4" marker-end="url(#a2)"/><text x="400" y="296" fill="var(--mute)">new image + state after the chunk runs</text>
+</g></svg></div>
+<figcaption>Numbers come from the <code>lerobot/smolvla_base</code> config (chunk 50, 10 flow steps, 16 VLM layers, 512² padding) and from the kit's MechArm adapter.</figcaption>
+</figure>
+
+<h3>Which pretrained model, and why</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Base model</th><th>Size</th><th>Fit for us</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr class="pick"><td>lerobot/smolvla_base</td><td>0.9 GB</td><td>Built into LeRobot 0.6.0 and LeLab. Pretrained on community arm data. Light enough to fine-tune in hours on one GPU.</td><td><span class="tag">Main run</span></td></tr>
+<tr><td>dpasham1/smolvla_mecharm</td><td>0.9 GB</td><td>smolvla_base already fine-tuned on a MechArm 270 with suction (20k steps, 120 episodes). Its state is 6 values, ours is 7, and its camera names differ, so it needs remapping.</td><td><span class="tag">Experiment B</span></td></tr>
+<tr><td>lerobot/xvla-base</td><td>3.5 GB</td><td>Supported, but 4× larger, so slower to train and run.</td><td><span class="tag no">Skip</span></td></tr>
+<tr><td>nvidia/GR00T-N1.6-3B</td><td>6.6 GB</td><td>LeLab has options for it, but a 3B model needs a big GPU for training and for rollout.</td><td><span class="tag no">Skip</span></td></tr>
+<tr><td>lerobot/pi05_base</td><td>14.5 GB</td><td>Strongest generalist, but far too heavy for a 2-day event.</td><td><span class="tag no">Skip</span></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="pipeline"><div class="wrap">
+<h2>The pipeline we build around it</h2>
+<p>The Hugging Face Hub is the only link between machines: datasets go up from the robot laptop, the job trains on an HF GPU, checkpoints come back down.</p>
+<figure><div class="scroll">
+<svg class="dia wide" viewBox="0 0 980 260" role="img" aria-label="Pipeline: robot laptop records and pushes dataset to the Hub; HF Jobs fine-tunes smolvla_base and pushes checkpoints; robot laptop pulls a checkpoint and runs trials">
+<g style="color:var(--ink)" font-size="13" fill="currentColor">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-weight="600"><text x="20" y="22">Robot laptop (Ubuntu/Windows, kit env)</text><text x="380" y="22">Hugging Face Hub (team org)</text><text x="700" y="22">HF Jobs GPU</text></g>
+<rect x="20" y="36" width="300" height="84" rx="10" fill="var(--bg)" stroke="var(--line)"/><text x="36" y="62" font-weight="600">1 Record demos in LeLab</text><text x="36" y="84" fill="var(--mute)">teleop or hand guiding, pump on</text><text x="36" y="104" fill="var(--mute)">data team</text>
+<rect x="20" y="150" width="300" height="84" rx="10" fill="var(--bg)" stroke="var(--line)"/><text x="36" y="176" font-weight="600">5 Run on robot + 10 trials</text><text x="36" y="198" fill="var(--mute)">LeLab "Run on robot", log success</text><text x="36" y="218" fill="var(--mute)">whole team, supervisor on power</text>
+<rect x="380" y="36" width="260" height="84" rx="10" fill="var(--bg)" stroke="var(--line)"/><text x="396" y="62" font-weight="600">Dataset repo</text><text x="396" y="84" fill="var(--mute)">&lt;org&gt;/apple_pick_v1, v2, …</text><text x="396" y="104" fill="var(--mute)">2 validate: shape, camera, count</text>
+<rect x="380" y="150" width="260" height="84" rx="10" fill="var(--bg)" stroke="var(--line)"/><text x="396" y="176" font-weight="600">Model repo</text><text x="396" y="198" fill="var(--mute)">&lt;org&gt;/smolvla_apple_v1</text><text x="396" y="218" fill="var(--mute)">4 offline check on held-out eps</text>
+<rect x="700" y="36" width="260" height="198" rx="10" fill="color-mix(in srgb,var(--leaf) 14%,var(--bg))" stroke="var(--leaf)" stroke-width="2"/><text x="716" y="62" font-weight="600">3 lerobot-train</text><text x="716" y="86" fill="var(--mute)">--policy.path=</text><text x="716" y="104" fill="var(--mute)">  lerobot/smolvla_base</text><text x="716" y="128" fill="var(--mute)">lerobot 0.6.0 pinned</text><text x="716" y="152" fill="var(--mute)">A10G / L4 class GPU</text><text x="716" y="176" fill="var(--mute)">checkpoint every 2k steps</text><text x="716" y="200" fill="var(--mute)">pushed to the model repo</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a3)"><path d="M320 78H378"/><path d="M640 78H698"/><path d="M698 192H642"/><path d="M378 192H322"/></g>
+<g fill="var(--mute)" font-size="12"><text x="328" y="70">push</text><text x="648" y="70">pull</text><text x="648" y="184">push</text><text x="328" y="184">pull</text></g>
+</g></svg></div>
+<figcaption>Steps 2 and 4 are the parts we write ourselves. Everything else already exists in LeLab, LeRobot or HF Jobs.</figcaption>
+</figure>
+<div class="cols">
+<div><h3>What we build</h3><ul>
+<li><b>Validator:</b> checks a dataset before it costs GPU time. 7-value state and action, <code>standing_cam</code> at 640×480, the task text, episode count and length.</li>
+<li><b>Train job script:</b> <code>hf jobs run</code> on a GPU with <code>lerobot[smolvla]==0.6.0</code> pinned, starting from <code>lerobot/smolvla_base</code>, pushing checkpoints to the org.</li>
+<li><b>Offline check:</b> loads a checkpoint in LeRobot 0.6.0 and replays held-out episodes, comparing predicted with recorded actions. This catches a broken checkpoint before anyone stands at the robot.</li>
+<li><b>Trial log:</b> one row per live trial (checkpoint, peg, success, failure reason).</li>
+<li><b>Dry run now:</b> the whole chain on <code>jonathanb582/set_clean_20261203_131039</code>, which is already in our 7-value schema, so it's proven before our data arrives.</li>
+</ul></div>
+<div><h3>Dependencies</h3><ul>
+<li><b>GPU job:</b> Python 3.12, <code>lerobot[smolvla]==0.6.0</code> (torch 2.7–2.11 with CUDA, transformers 5.4–5.5, accelerate, torchcodec), plus ffmpeg. First run downloads <code>smolvla_base</code> (0.9 GB) and its SmolVLM2 backbone.</li>
+<li><b>Control machine:</b> <code>hf</code> CLI 1.x and a token with write access to the team org. Our Docker image <code>lelab-cpu</code> for the validator and offline check.</li>
+<li><b>Robot laptop:</b> the kit as shipped. SmolVLA runs slowly on CPU, so use a laptop with an NVIDIA GPU, or LeRobot's async inference with a policy server on a GPU machine.</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="decide"><div class="wrap">
+<h2>Open decisions before the first real run</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Decision</th><th>Proposal</th><th>Owner</th></tr></thead>
+<tbody>
+<tr><td>HF org with GPU credits</td><td>Need its name. A personal account gets 403 on HF Jobs.</td><td>Team</td></tr>
+<tr><td>Which laptop runs rollout</td><td>The one with an NVIDIA GPU; otherwise async inference.</td><td>Robot lead</td></tr>
+<tr><td>Teleop vs hand guiding</td><td>Teleop for v1: it records commanded targets, the same thing the policy outputs.</td><td>Data team</td></tr>
+<tr><td>Camera position</td><td>Fix it once, tape it, photograph it. Don't move it between recording and trials.</td><td>Data team</td></tr>
+<tr><td>Pegs in scope</td><td>Count the reachable pegs and spread episodes evenly across them.</td><td>Data team</td></tr>
+<tr><td>Training image version</td><td>Pin LeRobot 0.6.0 in our own job. <code>lerobot-gpu:latest</code> is newer than the kit.</td><td>Fine-tuning</td></tr>
+</tbody></table></div>
+</div></section>
+
+<script>
+{
+const P=[["Home","all joints 0°, pump off",0],["Reach","move in front of the apple",0],["Contact","push cup onto the apple",0],["Grip","pump on, hold still",1],["Detach","pull back off the peg",1],["Carry","move above box 1",1],["Release","pump off, return home",0]];
+document.getElementById('ep').innerHTML=P.map((p,i)=>`<div class="ph"><b>${i+1} ${p[0]}</b>${p[1]}<div class="pump${p[2]?' on':''}"></div></div>`).join('');
+}
+</script>
+</body>
+</html>

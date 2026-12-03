@@ -1,0 +1,16 @@
+[project]
+name = "apple-pick-smolvla"
+version = "0.1.0"
+description = "Validate a LeRobot dataset, fine-tune SmolVLA on HF Jobs, and check the checkpoint offline (MechArm270 apple picking)"
+requires-python = ">=3.10"
+# Only what runs on your machine (validate.py, submit.py). The GPU job installs
+# lerobot[smolvla]==0.6.0 itself.
+dependencies = [
+    "huggingface_hub>=1.0",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "numpy>=1.26",
+]
+
+[tool.uv]
+package = false
