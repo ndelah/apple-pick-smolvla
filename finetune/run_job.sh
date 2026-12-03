@@ -3,7 +3,7 @@
 # submit.py ships this file plus validate.py, prepare_base.py and offline_check.py
 # into the job and sets the variables below.
 #
-#   1 install    ffmpeg + lerobot[smolvla]==0.6.0 (CUDA 12.8 torch)   SKIP_INSTALL=1 skips
+#   1 install    ffmpeg + lerobot[smolvla,training]==0.6.0 (CUDA 12.8 torch)   SKIP_INSTALL=1 skips
 #   2 validate   the dataset (stops the job on FAIL)
 #   3 base       smolvla_base with its config renamed to our camera / 7 values
 #   4 train      lerobot-train, pushes the final checkpoint to MODEL_REPO
@@ -39,7 +39,7 @@ if [ "${SKIP_INSTALL:-0}" != "1" ]; then
       || echo "WARN: could not install ffmpeg"
   fi
   uv pip install --system --quiet --torch-backend "${TORCH_BACKEND:-cu128}" \
-    "lerobot[smolvla]==0.6.0" matplotlib
+    "lerobot[smolvla,training]==0.6.0" matplotlib
 fi
 python - <<'EOF'
 import torch, lerobot, transformers
